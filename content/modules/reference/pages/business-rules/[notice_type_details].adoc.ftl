@@ -1,3 +1,6 @@
+<#-- The SDK major version comes from the generator (mdm-cli process-asciidoc --sdk-major-version).
+     For SDK 2, show the EFX-2 text of the rules; otherwise, and when it is not given, the EFX-1 text. -->
+<#assign efx2 = (sdkMajorVersion!"") == "2">
 = Business rules for notice sub-type `${notice_type_details.noticeId}`
 :navtitle: Business Rules
 
@@ -24,9 +27,10 @@ ${rule.pattern.value?replace("|", "\\|")}
 <#assign word = "applies">
 </#if> 
 <#if rule.condition?has_content!false>
-<#if rule.condition.expressionEfx == "NEVER" || rule.condition.expressionEfx == "FALSE">
+<#assign conditionEfx = efx2?then(rule.condition.expressionEfx2, rule.condition.expressionEfx)>
+<#if conditionEfx == "NEVER" || conditionEfx == "FALSE">
 *Never ${word}* in notice sub-type ${notice_type_details.noticeId}.
-<#elseif rule.condition.expressionEfx == "ALWAYS" || rule.condition.expressionEfx == "TRUE">
+<#elseif conditionEfx == "ALWAYS" || conditionEfx == "TRUE">
 *Always ${word}* in notice sub-type ${notice_type_details.noticeId}.
 <#else>
 *${word?cap_first} if* ${rule.condition.description}.
@@ -35,7 +39,7 @@ ${rule.pattern.value?replace("|", "\\|")}
 .Condition in EFX
 [source, EFX]
 ----
-${rule.condition.expressionEfx?replace("|", "\\|")}
+${conditionEfx?replace("|", "\\|")}
 ----
 </#if>
 <#else>

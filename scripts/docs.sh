@@ -23,7 +23,8 @@
 #%              - preview: Generates a local documentation site using Antora and starts a live preview server.
 #%   -c         Enables usage of colours in logging.
 #%   -d DIR     Define the directory for logs (default: "logs"). Ignored if option -l is used.
-#%   -e STRING  Target eForms SDK version.
+#%   -e STRING  Target eForms SDK version. Its major version selects the business rules and the
+#%              EFX version of the reference, which needs mdm-cli 1.34.0 or later.
 #%   -h         Print this help.
 #%   -i         Print script information
 #%   -l FILE    Log messages to FILE. If not set, a time-based log is used.
@@ -228,6 +229,25 @@ init() {
 # Tasks and utilities
 # -------------------
 
+# Removes a folder of generated pages, so that no page of an earlier generation remains in it.
+# Usage: remove_generated_dir <folder> <protected folder>...
+# Stops the script if the folder is a symbolic link, if it is, contains or is inside one of the protected
+# folders, or if it cannot be removed.
+remove_generated_dir() {
+    local _dir="${1}" _real _protected _p
+    shift
+    [ -e "${_dir}" ] || [ -L "${_dir}" ] || return 0
+    [ -L "${_dir}" ] && die "${INVALID_ARGS}" "[${_dir}] is a symbolic link: not removed."
+    _real="$(readlink -f "${_dir}")"
+    for _protected in "${@}"; do
+        _p="$(readlink -f "${_protected}")"
+        case "${_real}/" in "${_p}/"*) die "${INVALID_ARGS}" "[${_dir}] is inside [${_protected}]: not removed." ;; esac
+        case "${_p}/" in "${_real}/"*) die "${INVALID_ARGS}" "[${_dir}] contains [${_protected}]: not removed." ;; esac
+    done
+    info "Removing the previous output [${_dir}]"
+    rm -rf -- "${_dir}" || die "${RUNTIME_ERROR}" "Failed to remove [${_dir}]"
+}
+
 # Process folder with Asciidoc files and Freemarker templates.
 process_templates() {
     set_step templates-process
@@ -242,12 +262,18 @@ process_templates() {
     [ -z "${DB_PASSWORD}" ] && die "${INVALID_ARGS}" "Undefined database password."
     [ -z "${EFORMS_VERSION}" ] && die "${INVALID_ARGS}" "Undefined eForms SDK version."
 
+    # The generator overwrites its files but does not delete the ones that it no longer writes, such
+    # as the page of a notice subtype that has no rules in this SDK version. Start from an empty
+    # reference module, so that the output holds only the pages of this version.
+    remove_generated_dir "${TARGET_DIR}/modules/reference" "${SOURCE_DIR}"
+
     local _cmd="${MVN_EXEC} -B exec:exec@run-processor \
         -f ${SCRIPT_DIR} \
         -Dasciidoc.templates.dir=${SOURCE_DIR} \
         -Dasciidoc.target.dir=${TARGET_DIR} \
         -Ddb.host=${DB_HOST} -Ddb.port=${DB_PORT} -Ddb.name=${DB_NAME} -Ddb.username=${DB_USERNAME} -Ddb.password=${DB_PASSWORD} \
-        -DskipTests"
+        -DskipTests \
+        -Dsdk.major.version=${EFORMS_VERSION_MAJOR}"
     [ -n "${MDM_VERSION}" ] && _cmd+=" -Dmdm.version=${MDM_VERSION}"
 
     debug "Command: used: $(hide_password "${_cmd}")"
@@ -295,6 +321,8 @@ generate_site() {
 
     debug "Copying Antora resources and scripts to [${PREVIEW_DIR}]"
     mkdir -p "${PREVIEW_DIR}/content"
+    # Replace the reference pages of an earlier run, which the copy below would otherwise keep.
+    remove_generated_dir "${PREVIEW_DIR}/content/modules/reference" "${SOURCE_DIR}" "${TARGET_DIR}"
 
     cp -pR "${SCRIPT_DIR}/antora/"{*,.*} "${PREVIEW_DIR}"
     cp -pR "${TARGET_DIR}/"* "${PREVIEW_DIR}/content"
