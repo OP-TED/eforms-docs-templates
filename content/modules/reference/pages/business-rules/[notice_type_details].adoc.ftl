@@ -6,7 +6,13 @@
 
 <#list notice_type_details.ruleTypes?sort_by("type") as ruleType>
 == `${ruleType.type!"-"}`
-[cols="<3,3,<6,>1", role="fixed-layout"]
+<#-- Column widths: the SDK 2 rule identifiers (R-xxx-xxx) are shorter than the SDK 1 ones
+     (BR-BT-00001-0155); the severity column fits the word "Severity". -->
+<#if efx2>
+[cols="<6,<10,<24,>5", role="fixed-layout"]
+<#else>
+[cols="<8,<10,<20,>5", role="fixed-layout"]
+</#if>
 |====
 h| Business Rule h| Field h|Details h|Severity
 <#list ruleType.rules as rule>
