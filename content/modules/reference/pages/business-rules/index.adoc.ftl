@@ -1,3 +1,6 @@
+<#-- The SDK major version comes from the generator (mdm-cli process-asciidoc --sdk-major-version).
+     For SDK 2, show the EFX-2 text of the rules; otherwise, and when it is not given, the EFX-1 text. -->
+<#assign efx2 = (sdkMajorVersion!"") == "2">
 = Business Rules
 The following Business Rules are included in eForms SDK {page-component-version}.
 
@@ -52,13 +55,14 @@ ${rule.expression.description?cap_first!""}.
 .Co-constraint in EFX
 [source, EFX]
 ----
-${(rule.expression.expressionEfx!"")?replace("|", "\\|")}
+${(efx2?then(rule.expression.expressionEfx2!"", rule.expression.expressionEfx!""))?replace("|", "\\|")}
 ----
 </#if>
 <#if rule.condition?has_content!false>
-<#if rule.condition.expressionEfx == "NEVER" || rule.condition.expressionEfx == "FALSE">
+<#assign conditionEfx = efx2?then(rule.condition.expressionEfx2, rule.condition.expressionEfx)>
+<#if conditionEfx == "NEVER" || conditionEfx == "FALSE">
 *Never ${word}* in every notice sub-type.
-<#elseif rule.condition.expressionEfx == "ALWAYS" || rule.condition.expressionEfx == "TRUE">
+<#elseif conditionEfx == "ALWAYS" || conditionEfx == "TRUE">
 *Always ${word}* in every notice sub-type.
 <#else>
 *${word?cap_first} if* ${rule.condition.description}.
@@ -67,7 +71,7 @@ ${(rule.expression.expressionEfx!"")?replace("|", "\\|")}
 .Condition in EFX
 [source, EFX]
 ----
-${rule.condition.expressionEfx?replace("|", "\\|")}
+${conditionEfx?replace("|", "\\|")}
 ----
 </#if>
 <#else>

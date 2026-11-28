@@ -16,8 +16,8 @@ build/            Generated output (gitignored)
 
 ## Prerequisites
 
-- Java 11+
-- Maven 3.8+
+- Java 21+ (mdm-cli 1.34.0 and later)
+- Maven 3.9+ (to build mdm-cli)
 - Access to the MDD MySQL database (localhost or remote)
 - `mdm-cli` installed in local Maven repository (from the `eforms-metadata-manager` project)
 
@@ -29,9 +29,18 @@ From the `eforms-metadata-manager/src` directory:
 mvn clean install -pl mdm-cli -am -DskipTests
 ```
 
-Note the installed version (e.g. `1.29.0-SNAPSHOT`) — you'll need it below.
+Note the installed version (e.g. `1.34.0-SNAPSHOT`) — you'll need it below.
 
 ## Generating documentation pages
+
+The reference is generated for one SDK major version, 1 or 2. It then lists only the business rules of that
+version, and for SDK 2 it shows their EFX-2 text. Give the version to mdm-cli with `--sdk-major-version`, or to Maven
+with `-Dsdk.major.version`. `docs.sh` takes it from the SDK version given with `-e`. This needs mdm-cli 1.34.0 or
+later.
+
+The generator overwrites its files, but does not delete the files of an earlier generation, for example the page of
+a notice subtype that has no rules in this version. Generate into an empty directory. `docs.sh` removes the
+previous `modules/reference` of its target directory before it generates.
 
 ### From mdm-cli (preferred)
 
@@ -44,7 +53,7 @@ mvn exec:java \
   -Dspring.datasource.password=$EFORMS_DATABASE_PASSWORD \
   -Dspring.datasource.url=jdbc:mysql://localhost:3306/TEDEFO_ACC_MDD?allowMultiQueries=true \
   -Dexec.mainClass="eu.europa.ted.mdc.EformsMetadataConverterApplication" \
-  -Dexec.args="process-asciidoc --source /path/to/eforms-docs-templates/content --output /path/to/output"
+  -Dexec.args="process-asciidoc --source /path/to/eforms-docs-templates/content --output /path/to/output --sdk-major-version 2"
 ```
 
 ### From this project
@@ -63,7 +72,8 @@ Or using Maven directly:
 ```bash
 cd scripts
 mvn -B exec:exec@run-processor \
-  -Dmdm.version=1.29.0-SNAPSHOT \
+  -Dmdm.version=1.34.0-SNAPSHOT \
+  -Dsdk.major.version=2 \
   -Dasciidoc.templates.dir=$(readlink -f ../content) \
   -Dasciidoc.target.dir=$(readlink -f ../build/asciidoc) \
   -Ddb.host=localhost -Ddb.port=3306 -Ddb.name=TEDEFO_ACC_MDD \
